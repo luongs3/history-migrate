@@ -885,3 +885,17 @@ describe('r334 partly received BL', () => {
     }
   });
 });
+
+describe('commande keyed by NUM_BL (legacy commande migrator names commandes.nom after NUM_BL)', () => {
+  test('C-1 / C-8 / 24 cadre use NUM_BL, one commande per BL', async () => {
+    const docs = await run([
+      { CHRONO: 1, TYP_MVT: '61', COD_MVT: 'PF', ETAT: '0', NUM_BL: 'BLC1', NUM_CMD: 'C1', DAT_VAL: null, HEU_VAL: null },
+      { CHRONO: 1, TYP_MVT: '61', COD_MVT: 'PF', ETAT: '0', NUM_BL: 'BLC1', NUM_CMD: 'C1', DAT_VAL: null, HEU_VAL: null },
+      { CHRONO: 2, TYP_MVT: '79', COD_MVT: 'PR', ETAT: '0', NUM_PAL: 'S1', NUM_BL: 'BLC2', NUM_CMD: 'C1', DAT_VAL: null, HEU_VAL: null },
+    ]);
+    const c1 = docs.filter((d) => d.event_type == 'C-1');
+    assert.deepEqual(c1.map((d) => [d.object_number, d.cadre]), [['BLC1', 'BLC1'], ['BLC2', 'BLC2']]);
+    assert.deepEqual(docs.filter((d) => d.event_type == 'C-8').map((d) => d.object_number), ['BLC2']);
+    assert.equal(docs.find((d) => d.event_type == '24').cadre, 'BLC2');
+  });
+});
