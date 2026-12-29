@@ -647,6 +647,20 @@ describe('r298 R7/R8/R9: commande 61 / 79', () => {
     assert.deepEqual([docs[2].action_detail, docs[2].previous_value, docs[2].user_code_nom], ['prepared', 'preparing', 'UVAL']);
   });
 
+  test('EQU-19879: a 79 DAT_VAL older than its DAT_CRE is ignored, on the sscc line and on C-8', async () => {
+    const CRE = { DAT_CRE: '2026-12-10', HEU_CRE: '14:30:00' };
+    for (const [etat, datVal, heuVal, date, clock] of [
+      ['2', '2026-11-23', '10:00:00', '2026-12-10', '14:30:00'],
+      ['0', '2026-11-23', '10:00:00', '2026-12-10', '14:30:00'],
+      ['2', '2026-12-10', '14:29:59', '2026-12-10', '14:30:00'],
+      ['2', '2026-12-11', '08:15:00', '2026-12-11', '08:15:00'],
+    ]) {
+      const docs = await run([{ CHRONO: 1, ...C79, ...CRE, ETAT: etat, NUM_CMD: 'CMDV', DAT_VAL: datVal, HEU_VAL: heuVal }]);
+      const want = mergeDateAndTime(date, clock);
+      assert.deepEqual(docs.filter((d) => ['24', 'C-8'].includes(d.event_type)).map((d) => d.created_at), [want, want]);
+    }
+  });
+
   test('r334: 79-2 + 79-0 (partly prepared) -> C-8 prepa_sent dated at the first 79 row', async () => {
     const docs = await run([
       { CHRONO: 1, ...C79, ETAT: '2', NUM_CMD: 'CMDM', UTI_CRE: 'P1', DAT_CRE: '2026-06-03', HEU_CRE: '09:00:00', DAT_VAL: '2026-06-09', HEU_VAL: '12:00:00' },
